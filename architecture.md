@@ -25,18 +25,19 @@ base-image: quay.io/centos-bootc/centos-bootc
 image-version: c10s
 modules:
   - from-file: common/common.yml
-  # optional custom-kernel module
+  # optional custom-kernel module (source: ghcr.io/butrelinux/modules)
   - type: image-info
-    source: local
+    source: ghcr.io/butrelinux/modules
     variant: <variant>
   - from-file: common/end.yml
 ```
 
-`recipes/common/common.yml` composes three shared fragments in order:
+`recipes/common/common.yml` composes four shared fragments in order:
 
-- `common/bootstrap.yml`: copies the repository's `files/system/` tree into the image, runs SELinux policy and repository setup scripts, and sets executable bits on selected utilities.
-- `common/nix.yml`: installs the multi-user Nix environment using the local `nix` module.
-- `common/dnf.yml`: removes selected Red Hat subscription/insights packages, installs firmware/networking/KDE/audio/system utilities, installs Discover without weak dependencies, and adds `dcli-bootc` from a Fedora 44 COPR repository via the local `fedora-rpm` module.
+- `common/bootstrap.yml`: runs `selinux.sh` and `repos.sh`, then creates SDDM runtime directories.
+- `common/nix.yml`: installs the multi-user Nix environment using the published `nix` module.
+- `common/dnf.yml`: removes selected subscription/insights packages, installs firmware/networking/KDE/audio/system utilities, installs Discover without weak dependencies, and adds `dcli-bootc` from a Fedora 44 COPR repository via the published `fedora-rpm` module.
+- `common/files.yml`: copies `files/system/` to `/` and marks selected utilities executable.
 
 The recipe then selects a kernel where applicable, writes variant metadata, and imports `common/end.yml`.
 
@@ -59,7 +60,7 @@ These settings are global defaults, not per-kernel options. In particular, the A
 
 ## 4. Filesystem overlay
 
-`recipes/common/bootstrap.yml` copies `files/system` to `/` in the image. The source directory mirrors the destination hierarchy:
+`recipes/common/files.yml` copies `files/system` to `/` in the image. The source directory mirrors the destination hierarchy:
 
 - `files/system/etc/profile.d/10-butrelinux-alias.sh` defines shell aliases and the `pkg-add`, `pkg-rm`, and `pkg-run` wrappers around Nix commands.
 - `files/system/etc/butrelinux/fastfetch.json` and `files/system/usr/share/butrelinux/fastfetch.jsonc` hold Fastfetch presentation configuration.
@@ -73,7 +74,7 @@ If you add a file here, remember that it is copied into every image through the 
 
 ## 5. Custom BlueBuild modules
 
-Local modules live under `modules/<module-name>/`. `module.yml` documents the module to BlueBuild; the implementation is usually a shell script that receives its module configuration as JSON in `$1`. The repository includes:
+The recipes consume the published module collection at `ghcr.io/butrelinux/modules`; its source project is included in this archive under `modules/modules/<module-name>/`. Each module has a `module.yml`; shell implementations receive their configuration as JSON in `$1`. Recipe `source` fields select the published collection rather than a local module path. The repository includes:
 
 | Module | Role |
 |---|---|
@@ -83,10 +84,15 @@ Local modules live under `modules/<module-name>/`. `module.yml` documents the mo
 | `image-info` | Writes `/usr/share/butrelinux/image-info.json` and patches `/usr/lib/os-release`. |
 | `nix` | Installs Nix at build time and arranges persistent state, daemon services, first-boot seeding, and optional boot-time upgrades. |
 
-`modules/fedora-rpm/fedora-rpm.tsp` defines a JSON Schema for the module's configuration. The local `source: local` references in recipes tell BlueBuild to use the repository's module implementations.
+The `fedora-rpm` module includes its configuration schema alongside its implementation in the module source project.
 
 ## 6. Image identity and signatures
 
 The `image-info` module writes the variant name, vendor, tag, and expected image reference to `/usr/share/butrelinux/image-info.json`; it also changes OS-release branding. The runtime `image-info.sh` script reads that file and prefers the booted image's tag from `bootc status --json` when available. It then prints a lock emoji based on a check of `rpm-ostree status --booted` for the word `signed`.
 
 Treat this output as a convenience indicator, not a cryptographic verification procedure. The actual verification workflow is `cosign verify --key cosign.pub <image-ref>`.
+
+## 7. Repository boundaries
+
+This source archive contains two related projects: the image repository under `butrelinux/` and the separately published BlueBuild module collection under `modules/`. The image recipes reference the latter as `ghcr.io/butrelinux/modules`; changes to module source therefore need to be built and published through that module project's workflow before image recipes can consume them. The `lab/` tree is experimental and is not part of the seven-variant production recipe matrix.
+The `local-test/` tree is just local test tooling, designed to build a consistent host system for local testing.
