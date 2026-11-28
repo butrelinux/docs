@@ -1,7 +1,8 @@
 # butrelinux polyrepo — analysis
 
 Analyzed 2026-11-28 against the local multi-repo checkout
-Note that not everything here is fixable while running on github runners.  Some things may be intentional.  This analysis was AI generated and is every bit as much a hallucination as the rest of the docs repository.
+Note that not everything here is fixable while running on github runners.  Some things may be intentional.  
+This analysis was AI generated and is every bit as much a hallucination as the rest of the docs repository.
 
 ---
 
