@@ -84,14 +84,7 @@ Byte-for-byte comparison of `butrelinux/.github` vs `lab/.github`:
 | `workflows/image-tests.yml` | **214 differing lines** |
 | `cosign.pub` | different key |
 
-`bluebuild-template` is a third independent copy of the upstream scaffold. And `butrelinux` has a git
-remote named `upstream` pointing at `butrelinux/lab` — backwards lineage that will mislead the next
-contributor:
-
-```
-origin    https://github.com/butrelinux/butrelinux.git
-upstream  https://github.com/butrelinux/lab.git
-```
+`bluebuild-template` is a third independent copy of the upstream scaffold. 
 
 ### H6 — The variant list is hand-maintained in at least seven places
 `recipes/*.yml` (7 files) · `build.yml:22-29` · `image-tests.yml:45-52` (with the comment at `:54`
