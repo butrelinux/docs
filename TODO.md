@@ -1,6 +1,7 @@
 # butrelinux polyrepo — analysis
 
 Analyzed 2026-11-28 against the local multi-repo checkout
+Note that not everything here is fixable while running on github runners.  Some things may be intentional.  This analysis was AI generated and is every bit as much a hallucination as the rest of the docs repository.
 
 ---
 
@@ -210,22 +211,20 @@ with no NOTICE or per-asset license statement. Across the estate: Apache-2.0 (`b
 
 ## 5. Recommended order of work
 
-1. Fix `enable-extras:20` (H1). One line, fixes a user-visible feature.
-2. Add `-o pipefail` to `custom-kernel.sh:18`, and fix the `[ -f ... ] && mv` loop terminator (H2).
-3. Strip the MOK password from the shipped systemd unit, or gate the whole sign path out of the public
+1. Add `-o pipefail` to `custom-kernel.sh:18`, and fix the `[ -f ... ] && mv` loop terminator (H2).
+2. Strip the MOK password from the shipped systemd unit, or gate the whole sign path out of the public
    module until it's tested (M6).
-4. Consolidate shared CI: one reusable workflow or a sync source for `build.yml`, `image-tests.yml`,
+3. Consolidate shared CI: one reusable workflow or a sync source for `build.yml`, `image-tests.yml`,
    `auto-retry.yml`, `tests/test.sh`, `config.toml.in` across `butrelinux`/`lab`/`bluebuild-template`.
-   Delete the backwards `upstream` remote in `butrelinux`. (H5)
-5. Single source for the variant list — one repo variable or JSON matrix consumed by all four workflows. (H6)
-6. Pin module inputs to digests and verify module signatures at consumption; pin `image-builder-cli`;
+4. Single source for the variant list — one repo variable or JSON matrix consumed by all four workflows. (H6)
+5. Pin module inputs to digests and verify module signatures at consumption; pin `image-builder-cli`;
    SHA-pin Actions in the product repos the way `modules` already does. (H3/M5)
-7. Rotate cosign deliberately: ship the new key in the image that introduces it, publish a key fingerprint,
+6. Rotate cosign deliberately: ship the new key in the image that introduces it, publish a key fingerprint,
    and stop shipping the maintainer's key in `bluebuild-template`. (H3)
-8. Decide what `docs` is: either regenerate it from this multi-repo view with resolvable links and wire a
+7. Decide what `docs` is: either regenerate it from this multi-repo view with resolvable links and wire a
    link/path checker into CI, or archive it. As published, its paths 404. (H4)
-9. Retire `modules/modules/fedora-rpm/` or document it as unused — it's still published and CODEOWNERed
+8. `modules/modules/fedora-rpm/` - document it as unused — it's still published and CODEOWNERed
    for a consumer that removed it.
-10. Add explicit `jq`, `whiptail`, `fastfetch`, `python3-rpm` to `dnf.yml`; fix `grub.cfg` timeout; add a
+9. Add explicit `jq`, `whiptail`, `fastfetch`, `python3-rpm` to `dnf.yml`; add a
     push/PR-gated build for at least one variant. (M4/M2/M1)
-11. Replace `AGENTS.md`; add LICENSE to `lab`, `docs`, `.github`; add a NOTICE for bundled artwork.
+10. Replace `AGENTS.md`; add LICENSE to `lab`, `docs`, `.github`; add a NOTICE for bundled artwork.
