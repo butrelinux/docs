@@ -23,6 +23,8 @@ distrobox flag (lines 330-333) is never passed. GPU acceleration inside the extr
 missing on every `-nvidia` variant, with no error surfaced.
 **Fix:** one-line path correction; better, share a single constant with `image-info.sh`.
 
+DONE https://github.com/butrelinux/butrelinux/commit/8e0cf1eb19a591e622930a8f4a30aca929d55586
+
 ### H2 — `custom-kernel.sh` has dead error guards and a destructive replacement path
 `modules/modules/custom-kernel/custom-kernel.sh:18` uses `set -eu` **without `-o pipefail`**.
 
