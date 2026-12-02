@@ -8,22 +8,6 @@ This analysis was AI generated and is every bit as much a hallucination as the r
 
 ## 1. Highest-impact
 
-### H1 — `enable-extras` reads the wrong image-info path; NVIDIA support silently off
-`butrelinux/files/system/usr/bin/enable-extras:20`
-
-```bash
-readonly IMAGE_INFO="/usr/share/ublue-os/image-info.json"
-```
-
-Nothing in this image ever writes that file. The `image-info` module writes
-`/usr/share/butrelinux/image-info.json` (`modules/modules/image-info/image-info.sh:53-55`), as do
-`files/system/usr/bin/image-info.sh:4` and `.github/tests/test.sh:62`. So `nvidia_enabled()`
-(lines 304-311) always short-circuits on `[[ -r "$IMAGE_INFO" ]] || return 1`, and the `--nvidia`
-distrobox flag (lines 330-333) is never passed. GPU acceleration inside the extras container is
-missing on every `-nvidia` variant, with no error surfaced.
-**Fix:** one-line path correction; better, share a single constant with `image-info.sh`.
-
-DONE https://github.com/butrelinux/butrelinux/commit/8e0cf1eb19a591e622930a8f4a30aca929d55586
 
 ### H2 — `custom-kernel.sh` has dead error guards and a destructive replacement path
 `modules/modules/custom-kernel/custom-kernel.sh:18` uses `set -eu` **without `-o pipefail`**.
@@ -168,7 +152,7 @@ of 7 variant jobs.
 
 **M11 — Download channel mismatch.** `README.md:9-10` makes SourceForge the primary download;
 `build-iso.yml:310-329` only creates a GitHub Release; `butrelinux.github.io/index.html:33,99` links only
-GitHub Releases. SourceForge publishing is manual and untracked, so the advertised channel can go stale.
+GitHub Releases. 
 
 **M12 — Licensing gaps.** `butrelinux` is Apache-2.0 while shipping a 2.09 MB wallpaper, a Plymouth
 watermark, and four 24-27 KB anime-derived ANSI logos (`files/system/usr/share/butrelinux/symbols/*`)
@@ -179,16 +163,13 @@ with no NOTICE or per-asset license statement. Across the estate: Apache-2.0 (`b
 
 ## 3. Low
 
-- `butrelinux/AGENTS.md` is a single line: "fuck off". It is auto-loaded as instructions by coding agents —
-  replace it with real instructions (read only, do not attempt to merge a PR or commit to these repositories, static analysis only, provide guidance for a would-be contributor) as coding agents just skip this now
 - `files/system/etc/skel/.config/kwinrc:2-8` carries a live session's desktop UUID and tiling layout;
   `kdeglobals:137` carries a captured `ColorSchemeHash`. `ksplashrc:2` still selects
   `org.fedoraproject.fedoradark.desktop` and `kdedefaults/package` says `org.fedoraproject.fedora.desktop`
   — Fedora boot splash in a rebranded image. `.config/kdeglobals:136` sets BreezeDark while
   `kdedefaults/kdeglobals:2` sets BreezeLight; since kdedefaults seeds only when the user file is absent,
   the kdedefaults copy is dead code.
-- `recipes/common/dnf.yml:5` removes `linux-firmware` and `:28` reinstalls it in the same module — churn,
-  not size reduction.
+- `recipes/common/dnf.yml:5` removes `linux-firmware` and `:28` reinstalls it in the same module
 - `end.yml:27-28` masks `bootc-fetch-apply-updates.service/.timer`, so images never self-update; updates
   happen only via the aliases in `etc/profile.d/10-butrelinux-alias.sh:5-6`. Deliberate, but documented
   nowhere in the product repo. `end.yml` also masks `system-flatpak-setup.timer` while
@@ -200,15 +181,11 @@ with no NOTICE or per-asset license statement. Across the estate: Apache-2.0 (`b
 - `bluebuild-template/recipes/recipe.yml:4` is still `name: bluebuild-template` and its `image-info`
   variant is `my-personal-image`, despite commits titled "rename for butrelinux-personal"; its README
   still says "the Fedora version specified in recipe.yml", wrong for an EL10 base.
-- `butrelinux.github.io/index.html:92` claims "built for x86_64-v3 architecture only" — no such flag
-  exists anywhere in `butrelinux` or `modules`.
 - `.github` org profile duplicates the butrelinux tagline verbatim, omits `modules`, `local-test`,
   `bluebuild-template` and the site, and provides no `community/` defaults — every repo carries its own
   CODEOWNERS (`butrelinux/.github/CODEOWNERS:1` is a single `* @butrejp`).
 - `CONTRIBUTING.md:8` requires no trailing spaces; several recipes violate it
   (`recipes/lts.yml:13`, `recipes/lto.yml:10,19`, `recipes/common/nix.yml:4`, `recipes/common/dnf.yml:22`).
-- `local-test/config.toml:6` has `password = "butrelinux"` in plaintext — intentional and documented,
-  disposable VM only, but it's the kind of file that gets copied somewhere it shouldn't.
 
 ---
 
@@ -218,16 +195,14 @@ with no NOTICE or per-asset license statement. Across the estate: Apache-2.0 (`b
 2. Strip the MOK password from the shipped systemd unit, or gate the whole sign path out of the public
    module until it's tested (M6).
 3. Consolidate shared CI: one reusable workflow or a sync source for `build.yml`, `image-tests.yml`,
-   `auto-retry.yml`, `tests/test.sh`, `config.toml.in` across `butrelinux`/`lab`/`bluebuild-template`.
+   `auto-retry.yml`, `tests/test.sh`, `config.toml.in` across `butrelinux`/`lab`/
 4. Single source for the variant list — one repo variable or JSON matrix consumed by all four workflows. (H6)
 5. Pin module inputs to digests and verify module signatures at consumption; pin `image-builder-cli`;
    SHA-pin Actions in the product repos the way `modules` already does. (H3/M5)
-6. Rotate cosign deliberately: ship the new key in the image that introduces it, publish a key fingerprint,
-   and stop shipping the maintainer's key in `bluebuild-template`. (H3)
+6. Rotate cosign deliberately: ship the new key in the image that introduces it, publish a key fingerprint
 7. Decide what `docs` is: either regenerate it from this multi-repo view with resolvable links and wire a
    link/path checker into CI, or archive it. As published, its paths 404. (H4)
-8. `modules/modules/fedora-rpm/` - document it as unused — it's still published and CODEOWNERed
-   for a consumer that removed it.
-9. Add explicit `jq`, `whiptail`, `fastfetch`, `python3-rpm` to `dnf.yml`; add a
+8. `modules/modules/fedora-rpm/` - document it as unused
+9. Add explicit `jq`, `whiptail`, `python3-rpm` to `dnf.yml`; add a
     push/PR-gated build for at least one variant. (M4/M2/M1)
-10. Replace `AGENTS.md`; add LICENSE to `lab`, `docs`, `.github`; add a NOTICE for bundled artwork.
+10. Add LICENSE to `lab`, `docs`, `.github`; add a NOTICE for bundled artwork.
